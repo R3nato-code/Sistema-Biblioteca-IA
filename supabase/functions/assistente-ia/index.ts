@@ -479,7 +479,48 @@ Deno.serve(async (req) => {
     }
     const modelo = normalizarModelo(Deno.env.get('GEMINI_MODEL'));
 
+    // Limite atômico por conta: 5 perguntas/minuto e 30 perguntas/hora.
+    // A verificação ocorre no servidor antes de consultar o perfil ou chamar o Gemini.
     const service = createServiceClient();
+    const { data: limiteData, error: limiteError } = await service.rpc(
+      'consumir_limite_assistente',
+      { p_usuario_id: auth.user.id },
+    );
+
+    if (limiteError) {
+      console.error('Não foi possível validar o limite do assistente:', limiteError.message);
+      return jsonResponse(
+        { erro: 'O assistente está temporariamente indisponível. Tente novamente em instantes.' },
+        503,
+      );
+    }
+
+    const limite = Array.isArray(limiteData)
+      ? (limiteData[0] as JsonObject | undefined)
+      : (limiteData as JsonObject | null);
+    if (!limite || limite.permitido !== true) {
+      const retryAfter = numeroInteiro(
+        limite?.tentar_novamente_em_segundos,
+        60,
+        1,
+        3600,
+      );
+      return jsonResponse(
+        {
+          erro: 'Você atingiu o limite de uso do assistente. Aguarde antes de enviar outra pergunta.',
+          limite: {
+            por_minuto: 5,
+            por_hora: 30,
+            restante_minuto: numeroInteiro(limite?.restante_minuto, 0, 0, 5),
+            restante_hora: numeroInteiro(limite?.restante_hora, 0, 0, 30),
+          },
+          tentar_novamente_em_segundos: retryAfter,
+        },
+        429,
+        { 'Retry-After': String(retryAfter) },
+      );
+    }
+
     const { data: perfil, error: perfilError } = await service
       .from('perfis')
       .select('id, nome, funcao')
