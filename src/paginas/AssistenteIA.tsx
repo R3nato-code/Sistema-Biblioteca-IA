@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { AlertCircle, Bot, Send, Sparkles, User } from 'lucide-react';
+import { AlertCircle, Bot, Plus, Send, Sparkles, User } from 'lucide-react';
+import { Modal } from '@/componentes/Modal';
 import { useAuth } from '@/contextos/AuthContexto';
 import { perguntarAssistente } from '@/servicos/ia';
 import { traduzirErro } from '@/utilitarios/erros';
@@ -95,6 +96,7 @@ function ConversaAssistente({
   );
   const [entrada, setEntrada] = useState('');
   const [enviando, setEnviando] = useState(false);
+  const [confirmacaoNovoChat, setConfirmacaoNovoChat] = useState(false);
   const proximoId = useRef(1);
   const fimDaLista = useRef<HTMLDivElement | null>(null);
 
@@ -146,6 +148,13 @@ function ConversaAssistente({
     }
   }
 
+  function iniciarNovoChat() {
+    if (enviando) return;
+    setMensagens([MENSAGEM_INICIAL]);
+    setEntrada('');
+    setConfirmacaoNovoChat(false);
+  }
+
   function submeter(evento: FormEvent) {
     evento.preventDefault();
     void enviar(entrada);
@@ -168,6 +177,15 @@ function ConversaAssistente({
             ({perfil?.funcao === 'administrador_principal' ? 'administrador principal' : ehGestor ? 'gestor' : 'usuário'}).
           </p>
         </div>
+        <button
+          type="button"
+          className="btn btn-secundario"
+          onClick={() => setConfirmacaoNovoChat(true)}
+          disabled={enviando}
+        >
+          <Plus size={18} aria-hidden="true" />
+          Novo Chat
+        </button>
       </header>
 
       <div className="alerta alerta-info alerta-discreto">
@@ -264,6 +282,33 @@ function ConversaAssistente({
           </button>
         </form>
       </section>
+
+      <Modal
+        aberto={confirmacaoNovoChat}
+        titulo="Certeza?"
+        descricao="Após isso sua sessão atual será apagada."
+        onFechar={() => setConfirmacaoNovoChat(false)}
+        rodape={
+          <>
+            <button
+              type="button"
+              className="btn btn-secundario"
+              onClick={() => setConfirmacaoNovoChat(false)}
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              className="btn btn-perigo"
+              onClick={iniciarNovoChat}
+            >
+              Apagar e iniciar novo chat
+            </button>
+          </>
+        }
+      >
+        <p>Essa ação não poderá ser desfeita.</p>
+      </Modal>
     </div>
   );
 }
