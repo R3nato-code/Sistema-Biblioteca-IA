@@ -25,7 +25,7 @@ Secrets da Edge Function (configurar no painel do Supabase ou via CLI, sem versi
 | Secret | Obrigatória | Descrição |
 | --- | --- | --- |
 | `GEMINI_API_KEY` | Sim | Chave da API do Gemini. Sem ela a função responde HTTP 503 informando que o assistente não está configurado. |
-| `GEMINI_MODEL` | Não | Modelo usado no endpoint `v1beta/models/{modelo}:generateContent`. Padrão do código: `gemini-2.5-flash`. |
+| `GEMINI_MODEL` | Não | Modelo usado no endpoint `v1beta/models/{modelo}:generateContent`. Padrão do código: `gemini-2.5-flash`. O código normaliza o valor, removendo prefixo `models/` e sufixo `:generateContent`, caso informados. |
 
 As secrets `SUPABASE_URL`, `SUPABASE_ANON_KEY` e `SUPABASE_SERVICE_ROLE_KEY` são disponibilizadas automaticamente pelo runtime do Supabase.
 
@@ -48,9 +48,10 @@ O modelo não foi fixado em requisito. O código usa `GEMINI_MODEL` com fallback
 2. Monta as declarações de ferramentas permitidas e um prompt de sistema com a data/hora atual em `America/Sao_Paulo`.
 3. Chama o Gemini com `systemInstruction`, `contents`, `tools`, `toolConfig.functionCallingConfig.mode = AUTO`, `temperature = 0.2` e `maxOutputTokens = 1024`, com timeout de 45 s por chamada.
 4. Se o modelo pedir ferramentas, a função executa cada uma, devolve os resultados como `functionResponse` e repete o ciclo. São permitidas até 5 rodadas para evitar loops.
+   - As partes retornadas pelo modelo são preservadas integralmente no histórico da requisição (incluindo `thoughtSignature`, `thought` e `id`), e o `functionResponse` reutiliza o `id` da chamada quando presente. Modelos Gemini mais recentes retornam HTTP 400 se o `thoughtSignature` for descartado no turno seguinte.
 5. Quando o modelo retorna texto final sem chamadas de ferramenta, a função devolve `{ "resposta": "..." }`.
 
-Erros tratados: pergunta vazia/longa (400), falta de autenticação (401), perfil ausente ou sem permissão (403), `GEMINI_API_KEY` ausente (503), falha ou resposta inválida do Gemini (502), erro interno (500). Mensagens de erro não expõem detalhes técnicos, chaves nem SQL.
+Erros tratados: pergunta vazia/longa (400), falta de autenticação (401), perfil ausente ou sem permissão (403), `GEMINI_API_KEY` ausente (503), falha ou resposta inválida do Gemini (502), erro interno (500). Mensagens de erro não expõem detalhes técnicos, chaves nem SQL. O status HTTP e o corpo do erro do Gemini são registrados apenas nos logs do servidor (com a chave redigida) para diagnóstico.
 
 ## Ferramentas disponíveis
 
@@ -71,7 +72,7 @@ Erros tratados: pergunta vazia/longa (400), falta de autenticação (401), perfi
 | `consultar_emprestimos_ativos` | `emprestimos` + `exemplares`/`livros`/`perfis` | Empréstimos `emprestado` ou `atrasado`, limite de 50. |
 | `consultar_solicitacoes_pendentes` | `emprestimos` + joins | Solicitações `aguardando_retirada`, ordenadas por prazo de retirada, limite de 50. |
 | `consultar_emprestimos_atrasados` | `emprestimos` + joins | Empréstimos `atrasado`, ordenados por vencimento, limite de 50. |
-| `consultar_relatorios` | RPC `relatorio_geral` | Acervo, exemplares, contagens por situação e ranking de livros mais emprestados. |
+| `consultar_relatorios` | RPC `relatorio_geral` | Acervo, exemplares, contagens por situação e ranking de livros mais emprestados. A RPC é chamada com o client autenticado do usuário (JWT), pois valida `auth.uid()` e a função do usuário no banco. |
 
 As ferramentas de gestão não incluem dados de contato (e-mail/telefone) dos usuários; retornam apenas nome, identificadores, livro, exemplar, situação e datas.
 

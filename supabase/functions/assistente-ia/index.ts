@@ -12,6 +12,8 @@ interface ToolContext {
   funcao: string;
   isGestor: boolean;
   service: SupabaseClient;
+  /** Client com o JWT do usuário, necessário para RPCs que validam auth.uid(). */
+  userClient: SupabaseClient;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -86,6 +88,12 @@ const DECLARACOES_FERRAMENTAS = [
     parameters: { type: 'OBJECT', properties: {}, required: [] },
   },
 ];
+
+function normalizarModelo(valor: string | undefined): string {
+  let nome = (valor ?? '').trim() || 'gemini-2.5-flash';
+  nome = nome.replace(/^models\//i, '').replace(/:generateContent$/i, '').trim();
+  return nome || 'gemini-2.5-flash';
+}
 
 function textoOuNull(valor: unknown, maxLen: number): string | null {
   if (typeof valor !== 'string') return null;
@@ -415,8 +423,13 @@ async function executarFerramenta(
     }
 
     case 'consultar_relatorios': {
-      const { data, error } = await ctx.service.rpc('relatorio_geral');
-      if (error) return { erro: 'Não foi possível gerar o relatório.' };
+      // relatorio_geral valida auth.uid() e a função do usuário no banco,
+      // por isso precisa do client autenticado (não do service_role).
+      const { data, error } = await ctx.userClient.rpc('relatorio_geral');
+      if (error) {
+        console.error('Erro ao executar relatorio_geral:', error.message);
+        return { erro: 'Não foi possível gerar o relatório.' };
+      }
       return {
         relatorio: data ?? {},
         observacao: 'Contagens de empréstimos incluem registros em andamento e devolvidos; cancelados aparecem separados.',
@@ -464,7 +477,7 @@ Deno.serve(async (req) => {
         503,
       );
     }
-    const modelo = Deno.env.get('GEMINI_MODEL')?.trim() || 'gemini-2.5-flash';
+    const modelo = normalizarModelo(Deno.env.get('GEMINI_MODEL'));
 
     const service = createServiceClient();
     const { data: perfil, error: perfilError } = await service
@@ -484,6 +497,7 @@ Deno.serve(async (req) => {
       funcao,
       isGestor,
       service,
+      userClient: auth.client,
     };
 
     const nomesPermitidos = isGestor
@@ -536,7 +550,16 @@ Regras obrigatórias:
       );
 
       if (!respostaGemini.ok) {
-        console.error('Gemini retornou HTTP', respostaGemini.status);
+        let detalheErro = '';
+        try {
+          detalheErro = (await respostaGemini.text()).replaceAll(apiKey, '[REDACTED]').slice(0, 1500);
+        } catch {
+          /* detalhe opcional */
+        }
+        console.error(
+          `Gemini retornou HTTP ${respostaGemini.status} (modelo=${modelo}, rodada=${rodada})`,
+          detalheErro,
+        );
         return jsonResponse(
           { erro: 'O assistente está temporariamente indisponível. Tente novamente em instantes.' },
           502,
@@ -580,21 +603,12 @@ Regras obrigatórias:
         return jsonResponse({ resposta: ultimoTexto });
       }
 
-      const partesModelo: JsonObject[] = [];
-      for (const parte of partes) {
-        if (parte.thought) continue;
-        const chamada = primeiroObjeto(parte.functionCall);
-        if (typeof chamada?.name === 'string') {
-          partesModelo.push({
-            functionCall: {
-              name: chamada.name,
-              args: chamada.args && typeof chamada.args === 'object' ? chamada.args : {},
-            },
-          });
-        } else if (typeof parte.text === 'string' && parte.text !== '') {
-          partesModelo.push({ text: parte.text });
-        }
-      }
+      // Preserva exatamente as partes retornadas pelo modelo (incluindo
+      // thoughtSignature, thought e id). Modelos Gemini mais recentes exigem o
+      // thoughtSignature de volta no histórico para aceitar o turno seguinte.
+      const partesModelo: JsonObject[] = partes
+        .filter((parte) => parte && typeof parte === 'object')
+        .map((parte) => ({ ...parte }));
       if (partesModelo.length === 0) {
         return jsonResponse({ erro: 'Resposta inválida do assistente.' }, 502);
       }
@@ -616,12 +630,14 @@ Regras obrigatórias:
           resultado = { erro: 'Não foi possível obter os dados solicitados.' };
         }
 
-        partesRespostaFerramentas.push({
-          functionResponse: {
-            name: nome,
-            response: resultado,
-          },
-        });
+        const respostaFerramenta: JsonObject = {
+          name: nome,
+          response: resultado,
+        };
+        if (typeof chamada.id === 'string' && chamada.id !== '') {
+          respostaFerramenta.id = chamada.id;
+        }
+        partesRespostaFerramentas.push({ functionResponse: respostaFerramenta });
       }
 
       conteudo.push({ role: 'user', parts: partesRespostaFerramentas });
