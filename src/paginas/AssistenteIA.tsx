@@ -11,6 +11,13 @@ interface Mensagem {
   erro?: boolean;
 }
 
+const MENSAGEM_INICIAL: Mensagem = {
+  id: 0,
+  papel: 'assistente',
+  texto:
+    'Olá! Sou o assistente da biblioteca. Posso consultar o catálogo, a disponibilidade e as informações permitidas ao seu perfil. O que você gostaria de saber?',
+};
+
 const SUGESTOES_USUARIO = [
   'Quais livros de literatura brasileira estão disponíveis?',
   'Tenho algum empréstimo ativo ou prazo próximo?',
@@ -25,20 +32,85 @@ const SUGESTOES_GESTOR = [
   'Resuma a situação do acervo.',
 ];
 
+function chaveHistorico(usuarioId: string): string {
+  return `biblioteca:assistente:conversa:${usuarioId}`;
+}
+
+function carregarHistorico(usuarioId: string): Mensagem[] {
+  try {
+    const salvo = localStorage.getItem(chaveHistorico(usuarioId));
+    if (!salvo) return [MENSAGEM_INICIAL];
+
+    const dados: unknown = JSON.parse(salvo);
+    if (!Array.isArray(dados)) return [MENSAGEM_INICIAL];
+
+    const mensagensValidas = dados.filter(
+      (item): item is Mensagem =>
+        item !== null &&
+        typeof item === 'object' &&
+        typeof item.id === 'number' &&
+        (item.papel === 'usuario' || item.papel === 'assistente') &&
+        typeof item.texto === 'string' &&
+        (item.erro === undefined || typeof item.erro === 'boolean'),
+    );
+
+    return mensagensValidas.length > 0 ? mensagensValidas : [MENSAGEM_INICIAL];
+  } catch {
+    // Se o navegador bloquear o armazenamento ou os dados estiverem inválidos,
+    // a conversa continua funcionando normalmente sem histórico persistente.
+    return [MENSAGEM_INICIAL];
+  }
+}
+
 export function PaginaAssistenteIA() {
-  const { perfil, ehGestor } = useAuth();
-  const [mensagens, setMensagens] = useState<Mensagem[]>([
-    {
-      id: 0,
-      papel: 'assistente',
-      texto:
-        'Olá! Sou o assistente da biblioteca. Posso consultar o catálogo, a disponibilidade e as informações permitidas ao seu perfil. O que você gostaria de saber?',
-    },
-  ]);
+  const { perfil, ehGestor, usuario } = useAuth();
+  const usuarioId = usuario?.id;
+
+  // A chave React reinicializa o estado ao trocar de conta, evitando misturar conversas.
+  if (!usuarioId) {
+    return <ConversaAssistente key="sem-usuario" usuarioId={null} perfil={perfil} ehGestor={ehGestor} />;
+  }
+
+  return (
+    <ConversaAssistente
+      key={usuarioId}
+      usuarioId={usuarioId}
+      perfil={perfil}
+      ehGestor={ehGestor}
+    />
+  );
+}
+
+function ConversaAssistente({
+  usuarioId,
+  perfil,
+  ehGestor,
+}: {
+  usuarioId: string | null;
+  perfil: ReturnType<typeof useAuth>['perfil'];
+  ehGestor: boolean;
+}) {
+  const [mensagens, setMensagens] = useState<Mensagem[]>(() =>
+    usuarioId ? carregarHistorico(usuarioId) : [MENSAGEM_INICIAL],
+  );
   const [entrada, setEntrada] = useState('');
   const [enviando, setEnviando] = useState(false);
   const proximoId = useRef(1);
   const fimDaLista = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    proximoId.current = Math.max(0, ...mensagens.map((mensagem) => mensagem.id)) + 1;
+  }, [mensagens]);
+
+  useEffect(() => {
+    if (!usuarioId) return;
+
+    try {
+      localStorage.setItem(chaveHistorico(usuarioId), JSON.stringify(mensagens));
+    } catch {
+      // Falhas de quota ou de permissão não devem impedir o uso do assistente.
+    }
+  }, [mensagens, usuarioId]);
 
   useEffect(() => {
     fimDaLista.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
