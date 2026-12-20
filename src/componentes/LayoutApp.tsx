@@ -30,6 +30,7 @@ export function LayoutApp() {
   }, [local.pathname]);
 
   async function lidarComSair() {
+    setMenuAberto(false);
     try {
       await sair();
       avisar('Você saiu da sua conta.', 'info');
@@ -106,7 +107,7 @@ export function LayoutApp() {
 
                 <button
                   type="button"
-                  className="icone-botao"
+                  className="icone-botao sair-desktop"
                   onClick={lidarComSair}
                   aria-label="Sair da conta"
                   title="Sair"
@@ -142,9 +143,14 @@ export function LayoutApp() {
           <nav id="menu-mobile" className="nav-mobile" aria-label="Navegação móvel">
             {links}
             {sessao && (
-              <NavLink to="/perfil" className={({ isActive }) => (isActive ? 'ativo' : '')}>
-                <UserIcon size={17} aria-hidden="true" /> Meu perfil
-              </NavLink>
+              <>
+                <NavLink to="/perfil" className={({ isActive }) => (isActive ? 'ativo' : '')}>
+                  <UserIcon size={17} aria-hidden="true" /> Meu perfil
+                </NavLink>
+                <button type="button" className="nav-mobile-sair" onClick={lidarComSair}>
+                  <LogOut size={17} aria-hidden="true" /> Sair da conta
+                </button>
+              </>
             )}
             {!sessao && (
               <div className="nav-mobile-auth">
