@@ -14,6 +14,8 @@ import {
 import { useAuth } from '@/contextos/AuthContexto';
 import { useNotificacoes } from '@/contextos/NotificacoesContexto';
 import { useAviso } from '@/contextos/AvisoContexto';
+import { BotaoInstalar } from '@/componentes/BotaoInstalar';
+import { IndicadorOffline } from '@/componentes/IndicadorOffline';
 import { iniciais, primeiroNome } from '@/utilitarios/texto';
 import { traduzirErro } from '@/utilitarios/erros';
 
@@ -86,6 +88,8 @@ export function LayoutApp() {
           </nav>
 
           <div className="topo-acoes">
+            <BotaoInstalar variante="icone" />
+
             {sessao ? (
               <>
                 <NavLink
@@ -142,6 +146,7 @@ export function LayoutApp() {
         {menuAberto && (
           <nav id="menu-mobile" className="nav-mobile" aria-label="Navegação móvel">
             {links}
+            <BotaoInstalar variante="menu" aoClicar={() => setMenuAberto(false)} />
             {sessao && (
               <>
                 <NavLink to="/perfil" className={({ isActive }) => (isActive ? 'ativo' : '')}>
@@ -165,6 +170,8 @@ export function LayoutApp() {
           </nav>
         )}
       </header>
+
+      <IndicadorOffline />
 
       {sessao && erroPerfil && (
         <div className="faixa-erro" role="alert">

@@ -227,10 +227,38 @@ acima ou o contrato precisa ser atualizado neste documento.
 
 - Build command: `npm ci && npm run build`
 - Publish directory: `dist`
-- Rewrite SPA: todas as rotas → `/index.html` (status 200).
+- Rewrite SPA: todas as rotas → `/index.html` (status 200), preservando os arquivos
+  estáticos existentes (`/sw.js`, `/manifest.webmanifest`, `/icones/*`, `/assets/*`).
 - Definir `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` no painel do Render no momento do build.
 - `supabase/config.jsonc` está com `site_url = "http://127.0.0.1:3000"` e
   `additional_redirect_urls = ["https://127.0.0.1:3000"]`. Ao rodar o front em
   `http://localhost:3000`, cadastrar também `http://localhost:3000/**` (ou trocar para o
   mesmo host); ao publicar, atualizar `site_url` e `additional_redirect_urls` com o domínio
   do Render (ex.: `https://<app>.onrender.com/**`).
+
+## 9. PWA (instalação, service worker e cache)
+
+- `public/manifest.webmanifest` define nome, `short_name`, `start_url`, `display:
+  standalone`, cores, atalhos (`/`, `/minha-area`, `/assistente`) e ícones 192/512 +
+  maskable. `index.html` inclui manifest, favicon, `apple-touch-icon` e metadados iOS.
+- O service worker `dist/sw.js` é gerado no `vite build` por um plugin em `vite.config.ts`,
+  a partir do modelo `src/pwa/service-worker.js`. O build injeta a lista real de arquivos
+  de `dist/` e um hash de versão no nome do cache.
+- Estratégias de rede:
+  - navegação: network-first com fallback para `index.html` pré-cacheado;
+  - estáticos da mesma origem (`/assets/**`, ícones, manifest): cache-first;
+  - imagens de capas (Supabase Storage ou URLs externas): cache-first com limite de 80
+    entradas;
+  - Auth, REST, RPCs, Edge Functions e demais chamadas ao Supabase: network-only — nunca
+    são cacheadas.
+- Atualização: o service worker novo permanece em `waiting`; o app exibe **Nova versão
+  disponível** e só envia `{ tipo: 'ATUALIZAR' }` (`skipWaiting`) após a confirmação do
+  usuário. Ao trocar o controlador, a página recarrega e o cache estático antigo é
+  removido no `activate`.
+- Instalação: `beforeinstallprompt` é capturado em `index.html` e em
+  `src/contextos/PwaContexto.tsx`. O botão **Instalar aplicativo** aparece no cabeçalho
+  (desktop), no menu móvel e nas telas de autenticação quando `podeInstalar` é verdadeiro
+  (convite disponível ou iOS fora do modo standalone). No iOS, abre instruções de
+  Compartilhar → Adicionar à Tela de Início.
+- O registro do service worker ocorre apenas em produção (`import.meta.env.PROD`), com
+  escopo `/`, e exige HTTPS ou `localhost`. Teste com `npm run build && npm run preview`.

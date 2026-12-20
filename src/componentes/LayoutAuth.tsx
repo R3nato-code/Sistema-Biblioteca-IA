@@ -1,8 +1,13 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, BookOpen, CheckCircle2 } from 'lucide-react';
+import { BotaoInstalar } from '@/componentes/BotaoInstalar';
+import { IndicadorOffline } from '@/componentes/IndicadorOffline';
+import { usePwa } from '@/contextos/PwaContexto';
 
 export function LayoutAuth({ children }: { children: ReactNode }) {
+  const { podeInstalar } = usePwa();
+
   return (
     <div className="auth-shell">
       <aside className="auth-painel">
@@ -42,12 +47,18 @@ export function LayoutAuth({ children }: { children: ReactNode }) {
       </aside>
 
       <section className="auth-form-area">
+        <IndicadorOffline />
         <div className="auth-voltar">
           <Link to="/" className="link-sutil">
             <ArrowLeft size={16} aria-hidden="true" /> Voltar ao catálogo
           </Link>
         </div>
         <div className="auth-card">{children}</div>
+        {podeInstalar && (
+          <div className="auth-instalar">
+            <BotaoInstalar variante="link" />
+          </div>
+        )}
       </section>
     </div>
   );

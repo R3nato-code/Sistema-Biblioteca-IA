@@ -1,0 +1,60 @@
+{
+  "id": "/",
+  "name": "Biblioteca — Sistema de Gestão",
+  "short_name": "Biblioteca",
+  "description": "Catálogo, empréstimos, prazos e assistente de inteligência artificial da biblioteca de Ponta Grossa — PR.",
+  "lang": "pt-BR",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "background_color": "#f6f3ea",
+  "theme_color": "#0d5c4d",
+  "categories": ["books", "education", "productivity"],
+  "prefer_related_applications": false,
+  "icons": [
+    {
+      "src": "/icones/icone-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icones/icone-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icones/icone-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Catálogo",
+      "short_name": "Catálogo",
+      "description": "Consultar o acervo disponível",
+      "url": "/",
+      "icons": [{ "src": "/icones/icone-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Minha área",
+      "short_name": "Minha área",
+      "description": "Acompanhar empréstimos e prazos",
+      "url": "/minha-area",
+      "icons": [{ "src": "/icones/icone-192.png", "sizes": "192x192", "type": "image/png" }]
+    },
+    {
+      "name": "Assistente IA",
+      "short_name": "Assistente",
+      "description": "Encontrar livros com ajuda da inteligência artificial",
+      "url": "/assistente",
+      "icons": [{ "src": "/icones/icone-192.png", "sizes": "192x192", "type": "image/png" }]
+    }
+  ]
+}

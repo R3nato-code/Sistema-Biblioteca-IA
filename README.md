@@ -38,27 +38,67 @@ Cadastre no Supabase Auth (ou ajuste `supabase/config.jsonc`):
 - `http://localhost:3000/redefinir-senha` (recuperação de senha)
 - equivalentes com o domínio de produção no Render.
 
+## Aplicativo instalável (PWA)
+
+O front-end é um PWA instalável em computadores, celulares e tablets:
+
+- `public/manifest.webmanifest` — nome, ícones (192/512 e maskable), cores, atalhos e modo
+  `standalone`.
+- `public/icones/` — ícones do manifest, favicon e `apple-touch-icon` (iOS).
+- `src/pwa/service-worker.js` — modelo do service worker. No build, o plugin de
+  `vite.config.ts` gera `dist/sw.js` com o pré-cache de todos os arquivos versionados e um
+  hash de versão.
+- `src/contextos/PwaContexto.tsx` — registra o service worker, captura o convite de
+  instalação, controla o botão **Instalar aplicativo**, as instruções manuais no iOS e o
+  aviso de nova versão.
+- `src/componentes/IndicadorOffline.tsx` — faixa exibida quando o dispositivo fica sem
+  conexão.
+
+Comportamento offline:
+
+- O shell do aplicativo (HTML, JS, CSS, ícones e manifest) é pré-cacheado e continua abrindo
+  sem internet.
+- Capas de livros são armazenadas em cache com limite de 80 imagens.
+- Requisições ao Supabase (Auth, REST, RPCs e Edge Functions) **não são cacheadas**; dados e
+  ações continuam exigindo conexão e respeitando RLS/permissões do servidor.
+
+Como testar:
+
+1. `npm run build && npm run preview`
+2. Abra `http://localhost:3000` no Chrome/Edge e use o ícone de instalação na barra de
+   endereço (ou o botão **Instalar aplicativo** no cabeçalho).
+3. No Android: Chrome → menu → **Instalar aplicativo**.
+4. No iPhone/iPad (Safari): **Compartilhar → Adicionar à Tela de Início**; o botão no app
+   mostra essas instruções.
+
+> O service worker só é registrado no build de produção (`import.meta.env.PROD`). Em
+> produção o PWA exige HTTPS (o Render fornece TLS automaticamente); `localhost` é aceito
+> para testes. Cada novo build gera um hash diferente, o service worker detecta a
+> atualização e o app exibe o aviso **Nova versão disponível**.
+
 ## Scripts
 
 | Script | Descrição |
 | --- | --- |
 | `npm run dev` | servidor de desenvolvimento na porta 3000 |
 | `npm run typecheck` | verificação de tipos com `tsc --noEmit` |
-| `npm run build` | typecheck + build de produção em `dist/` |
-| `npm run preview` | pré-visualização do build |
+| `npm run build` | typecheck + build de produção em `dist/` (gera também `dist/sw.js`) |
+| `npm run preview` | pré-visualização do build (teste do PWA e do modo offline) |
 
 ## Estrutura
 
 ```
 src/
-  componentes/   componentes reutilizáveis (layout, modais, estados, capas)
-  contextos/     autenticação, notificações e avisos (toasts)
+  componentes/   componentes reutilizáveis (layout, modais, estados, capas, instalação PWA)
+  contextos/     autenticação, notificações, avisos e estado do PWA
   estilos/       design system em CSS puro (global.css)
   paginas/       telas públicas, autenticadas e administrativas
+  pwa/           registro do service worker e modelo do service worker
   rotas/         definição de rotas com code-splitting por página
   servicos/      integração com Supabase (RPCs, Edge Functions, Storage, SELECTs)
   tipos/         tipos do domínio
   utilitarios/   datas (America/Sao_Paulo), erros e texto
+public/          manifest, ícones e favicon do PWA
 docs/            documentação técnica
 supabase/        back-end (migrations, functions, tests)
 ```
