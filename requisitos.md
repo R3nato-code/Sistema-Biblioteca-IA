@@ -333,6 +333,7 @@ Informações obrigatórias:
 - Título.
 - Autor.
 - Categoria.
+- Número de páginas.
 
 Informações opcionais:
 
@@ -936,6 +937,7 @@ Armazenará os dados bibliográficos.
 | `isbn` | TEXT | Opcional |
 | `editora` | TEXT | Opcional |
 | `ano_publicacao` | SMALLINT | Opcional |
+| `numero_paginas` | INTEGER | Obrigatório |
 | `categoria` | TEXT | Obrigatório |
 | `descricao` | TEXT | Opcional |
 | `imagem_url` | TEXT | Opcional |

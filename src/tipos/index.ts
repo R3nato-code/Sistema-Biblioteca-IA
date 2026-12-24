@@ -30,6 +30,7 @@ export interface Livro {
   isbn: string | null;
   editora: string | null;
   ano_publicacao: number | null;
+  numero_paginas: number | null;
   categoria: string;
   descricao: string | null;
   imagem_url: string | null;
@@ -88,6 +89,7 @@ export interface ItemCatalogo {
   isbn: string | null;
   editora: string | null;
   ano_publicacao: number | null;
+  numero_paginas: number | null;
   categoria: string;
   descricao: string | null;
   imagem_url: string | null;
@@ -159,6 +161,7 @@ export interface NovoLivro {
   titulo: string;
   autor: string;
   categoria: string;
+  numero_paginas: number;
   isbn?: string | null;
   editora?: string | null;
   ano_publicacao?: number | null;

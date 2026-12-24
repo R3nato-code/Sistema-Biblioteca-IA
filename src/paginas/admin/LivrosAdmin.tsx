@@ -190,6 +190,7 @@ export function PaginaLivrosAdmin() {
                 <th scope="col">Livro</th>
                 <th scope="col">Categoria</th>
                 <th scope="col">Editora / Ano</th>
+                <th scope="col">Páginas</th>
                 <th scope="col">ISBN</th>
                 <th scope="col">Situação</th>
                 <th scope="col">Ações</th>
@@ -222,6 +223,7 @@ export function PaginaLivrosAdmin() {
                     {livro.editora || '—'}
                     {livro.ano_publicacao ? ` · ${livro.ano_publicacao}` : ''}
                   </td>
+                  <td>{livro.numero_paginas ? `${livro.numero_paginas} pág.` : '—'}</td>
                   <td className="celula-mono">{livro.isbn || '—'}</td>
                   <td>
                     <span className={`badge ${livro.ativo ? 'badge-verde' : 'badge-neutro'}`}>
@@ -370,6 +372,9 @@ function FormularioLivro({ livro, onCancelar, onSalvo }: PropsFormulario) {
   const [isbn, setIsbn] = useState(livro?.isbn ?? '');
   const [editora, setEditora] = useState(livro?.editora ?? '');
   const [ano, setAno] = useState(livro?.ano_publicacao ? String(livro.ano_publicacao) : '');
+  const [paginas, setPaginas] = useState(
+    livro?.numero_paginas ? String(livro.numero_paginas) : '',
+  );
   const [descricao, setDescricao] = useState(livro?.descricao ?? '');
   const [imagemUrl, setImagemUrl] = useState(livro?.imagem_url ?? '');
   const [enviando, setEnviando] = useState(false);
@@ -393,8 +398,18 @@ function FormularioLivro({ livro, onCancelar, onSalvo }: PropsFormulario) {
   async function submeter(evento: FormEvent) {
     evento.preventDefault();
     setErro(null);
-    if (!titulo.trim() || !autor.trim() || !categoria.trim()) {
-      setErro('Preencha os campos obrigatórios: título, autor e categoria.');
+    if (!titulo.trim() || !autor.trim() || !categoria.trim() || !paginas.trim()) {
+      setErro('Preencha os campos obrigatórios: título, autor, categoria e número de páginas.');
+      return;
+    }
+    const paginasTexto = paginas.trim();
+    if (!/^\d+$/.test(paginasTexto)) {
+      setErro('Informe um número de páginas inteiro e positivo.');
+      return;
+    }
+    const paginasNumero = Number.parseInt(paginasTexto, 10);
+    if (!Number.isFinite(paginasNumero) || paginasNumero < 1 || paginasNumero > 20000) {
+      setErro('O número de páginas deve estar entre 1 e 20000.');
       return;
     }
     let anoNumero: number | null = null;
@@ -410,6 +425,7 @@ function FormularioLivro({ livro, onCancelar, onSalvo }: PropsFormulario) {
       titulo,
       autor,
       categoria,
+      numero_paginas: paginasNumero,
       isbn: isbn || null,
       editora: editora || null,
       ano_publicacao: anoNumero,
@@ -470,7 +486,7 @@ function FormularioLivro({ livro, onCancelar, onSalvo }: PropsFormulario) {
         </div>
       </div>
 
-      <div className="formulario-linha">
+      <div className="formulario-linha formulario-linha-3">
         <div className="campo">
           <label htmlFor="livro-categoria">
             Categoria <span aria-hidden="true">*</span>
@@ -493,6 +509,23 @@ function FormularioLivro({ livro, onCancelar, onSalvo }: PropsFormulario) {
             placeholder="Sem hífens ou com hífens"
             value={isbn}
             onChange={(e) => setIsbn(e.target.value)}
+          />
+        </div>
+        <div className="campo">
+          <label htmlFor="livro-paginas">
+            Número de páginas <span aria-hidden="true">*</span>
+          </label>
+          <input
+            id="livro-paginas"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={20000}
+            step={1}
+            placeholder="Ex.: 320"
+            value={paginas}
+            onChange={(e) => setPaginas(e.target.value)}
+            required
           />
         </div>
       </div>

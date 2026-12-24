@@ -59,8 +59,8 @@ Erros tratados: pergunta vazia/longa (400), falta de autenticação (401), perfi
 
 | Ferramenta | Dados acessados | Observações |
 | --- | --- | --- |
-| `pesquisar_livros` | RPC `consultar_catalogo` | Busca por título, autor, categoria ou ISBN; limite de 1 a 20 itens; retorna dados bibliográficos e contagem de exemplares ativos/disponíveis. |
-| `consultar_disponibilidade` | `livros`, `exemplares`, `emprestimos` | Consulta por `livro_id` (UUID validado) ou título; retorna exemplares ativos livres de operação ativa. |
+| `pesquisar_livros` | RPC `consultar_catalogo` | Busca por título, autor, categoria ou ISBN; limite de 1 a 20 itens; retorna dados bibliográficos (incluindo `numero_paginas`) e contagem de exemplares ativos/disponíveis. |
+| `consultar_disponibilidade` | `livros`, `exemplares`, `emprestimos` | Consulta por `livro_id` (UUID validado) ou título; retorna dados do livro (incluindo `numero_paginas`) e exemplares ativos livres de operação ativa. |
 | `consultar_meus_emprestimos` | `emprestimos` filtrado por `usuario_id = auth.uid()` | Últimos 20 registros, incluindo situação e datas. |
 | `consultar_meus_prazos` | `emprestimos` filtrado pelo próprio usuário | Apenas operações ativas (`aguardando_retirada`, `emprestado`, `atrasado`), com data/hora atual em São Paulo. |
 | `consultar_regras_biblioteca` | Texto fixo no código | Regras de prazos, limite de operação ativa, bloqueios, atrasos, renovação, reserva, histórico e privacidade. |

@@ -83,18 +83,36 @@ begin
   v_livro := public.salvar_livro(null, jsonb_build_object(
     'titulo', 'Livro de Teste', 'autor', 'Autor Teste', 'categoria', 'Testes',
     'isbn', 'TESTE-ISBN-123', 'editora', 'Editora Teste', 'ano_publicacao', 2020,
-    'descricao', 'Livro criado em teste'
+    'numero_paginas', 320, 'descricao', 'Livro criado em teste'
   ));
-  if v_livro.id is null or not v_livro.ativo then
-    raise exception 'FALHA 2a: salvar_livro não retornou livro ativo' using errcode = 'ZZ999';
+  if v_livro.id is null or not v_livro.ativo or v_livro.numero_paginas <> 320 then
+    raise exception 'FALHA 2a: salvar_livro não retornou livro ativo com páginas' using errcode = 'ZZ999';
   end if;
   begin
     perform public.salvar_livro(null, jsonb_build_object(
-      'titulo', 'Outro Livro', 'autor', 'Outro Autor', 'categoria', 'Testes', 'isbn', 'teste-isbn-123'
+      'titulo', 'Outro Livro', 'autor', 'Outro Autor', 'categoria', 'Testes',
+      'isbn', 'teste-isbn-123', 'numero_paginas', 200
     ));
     raise exception 'FALHA 2b: ISBN duplicado aceito' using errcode = 'ZZ999';
   exception
     when sqlstate '23505' then null;
+  end;
+  begin
+    perform public.salvar_livro(null, jsonb_build_object(
+      'titulo', 'Livro Sem Páginas', 'autor', 'Outro Autor', 'categoria', 'Testes'
+    ));
+    raise exception 'FALHA 2b2: número de páginas ausente aceito' using errcode = 'ZZ999';
+  exception
+    when sqlstate '22023' then null;
+  end;
+  begin
+    perform public.salvar_livro(null, jsonb_build_object(
+      'titulo', 'Livro Páginas Inválidas', 'autor', 'Outro Autor', 'categoria', 'Testes',
+      'numero_paginas', 0
+    ));
+    raise exception 'FALHA 2b3: número de páginas inválido aceito' using errcode = 'ZZ999';
+  exception
+    when sqlstate '22023' then null;
   end;
 
   select array_agg(id order by codigo) into v_ex_ids
@@ -117,6 +135,7 @@ begin
   v_json := public.consultar_catalogo(null, null, 1, 10);
   if (v_json ->> 'total')::int <> 1
      or (v_json -> 'itens' -> 0 ->> 'exemplares_disponiveis')::int <> 2
+     or (v_json -> 'itens' -> 0 ->> 'numero_paginas')::int <> 320
      or not (v_json -> 'categorias') @> '["Testes"]'::jsonb then
     raise exception 'FALHA 2f: consultar_catalogo inesperado: %', v_json using errcode = 'ZZ999';
   end if;
@@ -126,7 +145,9 @@ begin
   perform set_config('request.jwt.claim.sub', v_user1::text, true);
   perform set_config('request.jwt.claims', jsonb_build_object('sub', v_user1::text, 'role', 'authenticated')::text, true);
   begin
-    perform public.salvar_livro(null, jsonb_build_object('titulo', 'Proibido', 'autor', 'X', 'categoria', 'Y'));
+    perform public.salvar_livro(null, jsonb_build_object(
+      'titulo', 'Proibido', 'autor', 'X', 'categoria', 'Y', 'numero_paginas', 100
+    ));
     raise exception 'FALHA 3a: usuário comum salvou livro' using errcode = 'ZZ999';
   exception
     when sqlstate '42501' then null;

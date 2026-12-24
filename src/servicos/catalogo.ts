@@ -24,6 +24,10 @@ function normalizarItem(bruto: Record<string, unknown>): ItemCatalogo {
       bruto.ano_publicacao === null || bruto.ano_publicacao === undefined
         ? null
         : numero(bruto.ano_publicacao),
+    numero_paginas:
+      bruto.numero_paginas === null || bruto.numero_paginas === undefined
+        ? null
+        : numero(bruto.numero_paginas),
     categoria: String(bruto.categoria ?? ''),
     descricao: (bruto.descricao as string | null) ?? null,
     imagem_url: (bruto.imagem_url as string | null) ?? null,

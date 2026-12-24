@@ -20,6 +20,7 @@ function limparLivro(dados: NovoLivro): NovoLivro {
     titulo: dados.titulo.trim(),
     autor: dados.autor.trim(),
     categoria: dados.categoria.trim(),
+    numero_paginas: Number(dados.numero_paginas),
     isbn: dados.isbn?.trim() || null,
     editora: dados.editora?.trim() || null,
     ano_publicacao:

@@ -123,6 +123,15 @@ export function PaginaLivroDetalhe() {
                     <dd>{livro.ano_publicacao}</dd>
                   </div>
                 )}
+                {livro.numero_paginas && (
+                  <div>
+                    <dt>Número de páginas</dt>
+                    <dd>
+                      {livro.numero_paginas}{' '}
+                      {livro.numero_paginas === 1 ? 'página' : 'páginas'}
+                    </dd>
+                  </div>
+                )}
                 {livro.isbn && (
                   <div>
                     <dt>ISBN</dt>

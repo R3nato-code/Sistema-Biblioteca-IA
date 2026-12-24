@@ -27,7 +27,7 @@ const DECLARACOES_FERRAMENTAS = [
   {
     name: 'pesquisar_livros',
     description:
-      'Pesquisa livros ativos no catálogo por título, autor, categoria ou ISBN. Retorna dados bibliográficos e quantidade de exemplares disponíveis.',
+      'Pesquisa livros ativos no catálogo por título, autor, categoria ou ISBN. Retorna dados bibliográficos (incluindo o número de páginas) e quantidade de exemplares disponíveis.',
     parameters: {
       type: 'OBJECT',
       properties: {
@@ -132,6 +132,7 @@ function mapearEmprestimoGestao(linha: JsonObject): JsonObject {
     livro_id: livro?.id ?? null,
     livro_titulo: livro?.titulo ?? null,
     livro_autor: livro?.autor ?? null,
+    livro_numero_paginas: livro?.numero_paginas ?? null,
     exemplar_codigo: exemplar?.codigo ?? null,
     solicitado_em: linha.solicitado_em ?? null,
     retirar_ate: linha.retirar_ate ?? null,
@@ -197,6 +198,7 @@ async function executarFerramenta(
         categoria: livro.categoria ?? null,
         editora: livro.editora ?? null,
         ano_publicacao: livro.ano_publicacao ?? null,
+        numero_paginas: livro.numero_paginas ?? null,
         isbn: livro.isbn ?? null,
         exemplares_total: livro.exemplares_total ?? 0,
         exemplares_disponiveis: livro.exemplares_disponiveis ?? 0,
@@ -218,7 +220,7 @@ async function executarFerramenta(
         if (!UUID_RE.test(livroId)) return { erro: 'Identificador de livro inválido.' };
         const { data, error } = await ctx.service
           .from('livros')
-          .select('id, titulo, autor, categoria, ativo')
+          .select('id, titulo, autor, categoria, numero_paginas, ativo')
           .eq('id', livroId)
           .maybeSingle();
         if (error) return { erro: 'Não foi possível consultar o livro.' };
@@ -230,7 +232,7 @@ async function executarFerramenta(
 
         const { data, error } = await ctx.service
           .from('livros')
-          .select('id, titulo, autor, categoria, ativo')
+          .select('id, titulo, autor, categoria, numero_paginas, ativo')
           .eq('ativo', true)
           .ilike('titulo', `%${termo}%`)
           .order('titulo', { ascending: true })
@@ -298,6 +300,7 @@ async function executarFerramenta(
           titulo: livro.titulo,
           autor: livro.autor,
           categoria: livro.categoria,
+          numero_paginas: livro.numero_paginas ?? null,
           ativo: livroAtivo,
         },
         exemplares_ativos: exemplares.length,
@@ -312,7 +315,7 @@ async function executarFerramenta(
       const { data, error } = await ctx.service
         .from('emprestimos')
         .select(
-          'id, situacao, solicitado_em, retirar_ate, retirado_em, devolver_ate, devolvido_em, cancelado_em, motivo_cancelamento, exemplares ( codigo, livro_id, livros ( id, titulo, autor ) )',
+          'id, situacao, solicitado_em, retirar_ate, retirado_em, devolver_ate, devolvido_em, cancelado_em, motivo_cancelamento, exemplares ( codigo, livro_id, livros ( id, titulo, autor, numero_paginas ) )',
         )
         .eq('usuario_id', ctx.userId)
         .order('solicitado_em', { ascending: false })
@@ -328,6 +331,7 @@ async function executarFerramenta(
           livro_id: livro?.id ?? null,
           livro_titulo: livro?.titulo ?? null,
           livro_autor: livro?.autor ?? null,
+          livro_numero_paginas: livro?.numero_paginas ?? null,
           exemplar_codigo: exemplar?.codigo ?? null,
           solicitado_em: linha.solicitado_em,
           retirar_ate: linha.retirar_ate,
@@ -349,7 +353,7 @@ async function executarFerramenta(
     case 'consultar_meus_prazos': {
       const { data, error } = await ctx.service
         .from('emprestimos')
-        .select('id, situacao, solicitado_em, retirar_ate, retirado_em, devolver_ate, exemplares ( codigo, livros ( titulo, autor ) )')
+        .select('id, situacao, solicitado_em, retirar_ate, retirado_em, devolver_ate, exemplares ( codigo, livros ( titulo, autor, numero_paginas ) )')
         .eq('usuario_id', ctx.userId)
         .in('situacao', ['aguardando_retirada', 'emprestado', 'atrasado'])
         .order('solicitado_em', { ascending: false })
@@ -364,6 +368,7 @@ async function executarFerramenta(
           situacao: linha.situacao,
           livro_titulo: livro?.titulo ?? null,
           livro_autor: livro?.autor ?? null,
+          livro_numero_paginas: livro?.numero_paginas ?? null,
           exemplar_codigo: exemplar?.codigo ?? null,
           retirar_ate: linha.retirar_ate ?? null,
           retirado_em: linha.retirado_em ?? null,
@@ -402,7 +407,7 @@ async function executarFerramenta(
       let consulta = ctx.service
         .from('emprestimos')
         .select(
-          'id, situacao, usuario_id, solicitado_em, retirar_ate, retirado_em, devolver_ate, exemplares ( codigo, livros ( id, titulo, autor ) ), perfis ( nome )',
+          'id, situacao, usuario_id, solicitado_em, retirar_ate, retirado_em, devolver_ate, exemplares ( codigo, livros ( id, titulo, autor, numero_paginas ) ), perfis ( nome )',
         )
         .in('situacao', situacoes)
         .limit(50);

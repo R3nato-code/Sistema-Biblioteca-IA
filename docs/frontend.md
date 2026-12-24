@@ -36,8 +36,8 @@ A proteção no front é apenas de navegação/UX. A autoridade real é RLS + RP
 
 Colunas e relações consumidas pelo front:
 
-- **`livros`**: `id, titulo, autor, isbn, editora, ano_publicacao, categoria, descricao,
-  imagem_url, ativo, criado_em, atualizado_em`.
+- **`livros`**: `id, titulo, autor, isbn, editora, ano_publicacao, numero_paginas,
+  categoria, descricao, imagem_url, ativo, criado_em, atualizado_em`.
   - Leitura pública (anon/authenticated): apenas livros `ativo = true` no catálogo;
     gestores leem todos.
 - **`perfis`**: `id (= auth.users.id), nome, telefone, funcao, bloqueado, criado_em,
@@ -72,8 +72,8 @@ consultar_catalogo(p_busca text, p_categoria text, p_pagina int, p_tamanho int)
 - Retorno (JSON objeto): `{ "itens": [...], "total": number, "categorias": string[] }`.
   O front também aceita `data` como array puro (fallback), ou os campos `livros`,
   `total_registros`, `disponiveis`, `total_exemplares`, `quantidade_total`.
-- Cada item: `id, titulo, autor, isbn, editora, ano_publicacao, categoria, descricao,
-  imagem_url, exemplares_disponiveis, exemplares_total, ativo`.
+- Cada item: `id, titulo, autor, isbn, editora, ano_publicacao, numero_paginas, categoria,
+  descricao, imagem_url, exemplares_disponiveis, exemplares_total, ativo`.
 - Deve considerar somente livros ativos, paginados (`p_pagina` ≥ 1, `p_tamanho` 1–48),
   busca case-insensitive em título/autor/categoria (e ISBN, se desejado), filtro por
   categoria exata. `categorias` deve trazer as categorias distintas disponíveis.
@@ -128,9 +128,10 @@ salvar_livro(p_livro_id uuid, p_dados jsonb)
 -- retorno: linha de livros (ou array com uma linha)
 ```
 
-- `p_dados`: `{ titulo, autor, categoria, isbn, editora, ano_publicacao, descricao, imagem_url }`
-  (campos opcionais podem vir `null`). Cadastro define `ativo = true`.
-- Validações de título/autor/categoria/ano e permissão de gestor/admin.
+- `p_dados`: `{ titulo, autor, categoria, numero_paginas, isbn, editora, ano_publicacao,
+  descricao, imagem_url }` (campos opcionais podem vir `null`; `numero_paginas` é
+  obrigatório, inteiro entre 1 e 20000). Cadastro define `ativo = true`.
+- Validações de título/autor/categoria/ano/número de páginas e permissão de gestor/admin.
 
 ```sql
 definir_ativo_livro(p_livro_id uuid, p_ativo boolean)

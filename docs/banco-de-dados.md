@@ -25,6 +25,8 @@ As migrations ficam em `supabase/migrations/` e são aplicadas em ordem:
 | `20261219091200_corrige_funcao_usuario.sql` | Ajuste da validação de funções em `alterar_funcao_usuario`. |
 | `20261219091300_corrige_marcar_notificacoes_lidas.sql` | Corrige funções de leitura de notificações (tabela não possui `lida_em`). |
 | `20261219091400_corrige_exclusao_conta_refresh_tokens.sql` | Corrige exclusão de `auth.refresh_tokens` (`user_id` é `varchar`). |
+| `20261219120000_limite_assistente_ia.sql` | Limite de uso do assistente de IA por usuário. |
+| `20261223120000_numero_paginas_livros.sql` | Adiciona `livros.numero_paginas` (obrigatório via `salvar_livro`) e o expõe no catálogo e à IA. |
 
 ## Tabelas
 
@@ -33,9 +35,10 @@ Todas as tabelas ficam no schema `public` e possuem RLS habilitada.
 - **`perfis`**: `id` (= `auth.users.id`), `nome`, `telefone`, `funcao`
   (`usuario | gestor | administrador_principal`), `bloqueado`, `criado_em`,
   `atualizado_em`. Criado automaticamente pelo trigger em `auth.users`.
-- **`livros`**: dados bibliográficos, `descricao`, `imagem_url`, `ativo`,
-  `criado_em`, `atualizado_em`. ISBN único (parcial, sem diferenciar
-  maiúsculas/espaços) quando informado.
+- **`livros`**: dados bibliográficos, `numero_paginas` (obrigatório no cadastro/edição via
+  `salvar_livro`, inteiro de 1 a 20000; anulável apenas para registros legados),
+  `descricao`, `imagem_url`, `ativo`, `criado_em`, `atualizado_em`. ISBN único
+  (parcial, sem diferenciar maiúsculas/espaços) quando informado.
 - **`exemplares`**: `livro_id`, `codigo` único (`EX-000001` via sequence),
   `observacoes`, `ativo`, `criado_em`, `atualizado_em`. `on delete restrict`.
 - **`emprestimos`**: `usuario_id`, `exemplar_id`, situação
